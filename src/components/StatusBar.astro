@@ -1,0 +1,49 @@
+---
+/*
+ * The bottom status bar. Every field is real: the git SHA and build date come
+ * from the build, the section counter and scroll position come from where the
+ * reader actually is. The old site's version of this shipped
+ * `[BUILD: SUCCESS]`, `IP: 127.0.0.1` and `PLATFORM_OS v12.0.0`, which are a
+ * claim about nothing, a joke that reads as a mistake, and a version number
+ * for software that does not exist. A status bar that lies is worse than none.
+ */
+import { execSync } from 'node:child_process';
+
+let sha = 'nogit';
+try {
+  sha = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+    .toString()
+    .trim();
+} catch {
+  /* building outside a git checkout */
+}
+
+const built = new Date().toISOString().slice(0, 10);
+const paneCount = 7;
+---
+
+<div
+  class="statusbar sticky bottom-0 z-40 flex items-center justify-between
+         gap-4 border-t border-[var(--color-border)] bg-bg-low px-[2ch]"
+  style={`height: var(--bar-h)`}
+>
+  <div class="flex min-w-0 items-center gap-[2ch] text-[12px] whitespace-nowrap">
+    <span class="inv" data-sb-mode>NORMAL</span>
+    <span class="dim truncate" data-sb-section>whoami</span>
+  </div>
+
+  <div class="flex items-center gap-[2ch] text-[12px] whitespace-nowrap">
+    <button
+      type="button"
+      data-keys-toggle
+      class="hidden text-text-faint hover:text-primary md:inline"
+      aria-pressed="true"
+      title="Toggle keyboard shortcuts"
+    >
+      keys:<span data-keys-state>on</span>
+    </button>
+    <span class="faint hidden sm:inline">{sha} · {built}</span>
+    <span class="dim"><span data-sb-idx>1</span>/{paneCount}</span>
+    <span class="ok w-[4ch] text-right" data-sb-pos>Top</span>
+  </div>
+</div>

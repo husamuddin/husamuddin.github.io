@@ -1,69 +1,130 @@
 ---
+import Pane from './Pane.astro';
+
+/*
+ * The tradeoff note is promoted above the detail, because it is the thing no
+ * generator writes: it needs having been wrong in a specific way. The homelab
+ * diagram deliberately draws Ollama OUTSIDE the cluster box, because that is
+ * where it actually is. The asymmetry is the point, not a mistake to tidy.
+ */
+const homelab = ` netbird vpn     cloudflare tunnel
+      │                 │
+      └────────┬────────┘
+               ▼
+     istio ingress (ClusterIP)
+ ┌─────────────────────────────┐
+ │ k3s · 3 VMs · proxmox ve 9  │
+ │                             │
+ │ argocd ──syncs──▶ workloads │
+ │ dex oidc                    │
+ │ coroot + clickhouse (eBPF)  │
+ │ external-secrets ───────┐   │
+ └─────────────────────────┼───┘
+                           ▼
+                      bitwarden
+
+ ┌──────────┐
+ │  ollama  │ ◀─ outside the cluster:
+ └──────────┘    the 680M reset bug
+                 blocks passthrough`;
+
+const cdc = ` scraper ──POST─▶ directory svc
+                        │
+                 ┌──────▼───────┐
+                 │ directory db │◀────┐
+                 │ (postgres)   │     │
+                 └──────┬───────┘     │
+       source: debezium │             │
+                        ▼             │
+                 raw-activities       │
+                        ▼             │
+                 ┌──────────────┐     │
+                 │ llm enricher │     │
+                 └──────┬───────┘     │
+                        ▼  sink: jdbc │
+              enriched-activities ────┘`;
+
+/* Diagrams are plain text. A few labels get the accent colour, so they are
+   escaped first and only those exact substrings are wrapped. */
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const mark = (art: string, hl: string[] = []) =>
+  hl.reduce((h, w) => h.replace(esc(w), `<span class="hl">${esc(w)}</span>`), esc(art));
+
 const projects = [
   {
-    name: "homelab",
-    status: "RUNNING",
-    desc: "Bare-metal Proxmox host running k3s with full GitOps, Istio service mesh, Netbird VPN, Dex SSO, and local LLM inference on AMD iGPU. Where I go deep before going to prod.",
-    stack: ["Proxmox", "k3s", "ArgoCD", "Istio", "Terraform", "Ollama", "Coroot"],
+    name: 'homelab',
+    state: 'running',
+    summary:
+      'Three k3s nodes on one Proxmox box, run like a platform: GitOps as the deploy path, secrets outside the repo, ingress private by default.',
+    cost:
+      'Ollama runs on the Proxmox host, not in a VM. The Radeon 680M has a reset bug that makes PCIe passthrough unreliable, so the clean architecture lost to the hardware.',
+    art: homelab,
+    alt: 'Netbird VPN and a Cloudflare Tunnel both reach an Istio ClusterIP ingress gateway fronting a three-VM k3s cluster on Proxmox VE 9, running ArgoCD, Dex OIDC, Coroot with ClickHouse and External Secrets syncing from Bitwarden. Ollama sits outside the cluster on the Proxmox host because the Radeon 680M reset bug blocks PCIe passthrough.',
+    stack: ['proxmox', 'k3s', 'terraform', 'terragrunt', 'ansible', 'argocd', 'istio', 'dex', 'coroot'],
   },
   {
-    name: "ai-agent-platform",
-    status: "RUNNING",
-    desc: "Multi-agent orchestration for architect → tech → review pipelines, LLM-powered bots, and n8n automation that replaces manual toil with code.",
-    stack: ["n8n", "Claude API", "MCP", "Ollama", "Discord"],
+    name: 'city events discovery',
+    state: 'in progress',
+    summary:
+      'An activity discovery platform for Dubai. Kafka Connect on both ends: a Debezium source streams new rows out of the directory database, an LLM enriches them, and a JDBC sink writes the result back. The directory database stays the single source of truth.',
+    cost:
+      'The first version sourced CDC off the scraper’s own database and sank it into the directory, so two databases each held a version of the truth, and the JDBC schema envelope leaked into the payloads. Now both connectors point at the directory database: the source reads pending rows out of it and the sink writes enriched rows back, so the data has one owner. Kafka started on Confluent for Kubernetes, which turned out to be enterprise-only and injected metric reporters incompatible with the community image, so the stack moved to Strimzi.',
+    art: cdc,
+    hl: ['source: debezium', 'sink: jdbc'],
+    caption: 'source and sink: kafka connect · bare names: topics',
+    alt: 'A scraper posts activities to the directory service, which writes them to the directory Postgres database. A Kafka Connect Debezium source connector streams new rows onto the raw-activities topic. An LLM enricher consumes them and produces to enriched-activities, and a Kafka Connect JDBC sink connector writes the enriched rows back into the directory database, which stays the single source of truth.',
+    stack: ['python', 'fastapi', 'strimzi', 'kafka 4.1', 'kafka connect', 'debezium', 'jdbc sink', 'postgres', 'next.js', 'zitadel'],
   },
   {
-    name: "personal-ai",
-    status: "RUNNING",
-    desc: "Terminal-native AI assistant backed by local LLM, with SQLite persistent memory and MCP tool integrations. Self-contained, no cloud dependency.",
-    stack: ["Python", "Ollama", "SQLite", "MCP"],
+    name: 'agent pipelines',
+    state: 'running',
+    summary:
+      'A Discord relay wired into n8n, plus a multi-agent review pipeline that will not pass a plan without an argument against it.',
+    cost:
+      'I wanted Notion driven through MCP and had to back it out. The small model could not construct Notion schemas reliably enough to trust, so that integration is moving to n8n’s native node. The agent framing was right; the model was not strong enough.',
+    stack: ['n8n', 'node.js', 'claude haiku', 'mcp', 'discord'],
   },
   {
-    name: "ai-driven-activity-auto-discover",
-    status: "IN_PROGRESS",
-    desc: "Event-driven activity discovery platform. Kafka-driven architecture, Zitadel auth, Next.js frontend.",
-    stack: ["FastAPI", "Kafka", "Next.js", "Zitadel", "PostgreSQL"],
+    name: 'personal-ai',
+    state: 'running',
+    summary:
+      'A terminal-native assistant running inference on my own hardware. A plan-act-observe loop I can read line by line, with MCP tools and SQLite memory.',
+    cost:
+      'Running local means a 7B model on an integrated GPU at roughly 9 tokens a second. Good enough for tool dispatch and recall, clearly not good enough for real reasoning.',
+    stack: ['python', 'ollama', 'mcp', 'sqlite', 'uv'],
   },
 ];
 ---
 
-<section class="py-16" id="projects">
-  <div class="container">
-    <div class="section-header flex items-center">
-      <h2 class="section-title">
-        <span class="prompt">$</span> ls ~/side-projects/
-      </h2>
-      <span class="section-meta">[ACTIVE_PROCESSES: {projects.length}]</span>
-    </div>
+<Pane idx={6} title="LAB" id="projects" tag="own time, own hardware">
+  <div class="flex flex-col">
+    {
+      projects.map((p, i) => (
+        <article class={i > 0 ? 'mt-[1.5em] border-t border-[var(--color-border)] pt-[1.3em]' : ''}>
+          <div class="flex flex-wrap items-baseline gap-x-[1.5ch]">
+            <h3 class="font-bold">{p.name}</h3>
+            <span class={`text-[12px] ${p.state === 'running' ? 'ok' : 'warn'}`}>{p.state}</span>
+          </div>
+          <p class="dim mt-[0.4em] max-w-[76ch]">{p.summary}</p>
 
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
-      {projects.map(p => (
-        <div class="bg-bg-low p-6 border-l-2 border-primary flex flex-col gap-3
-                    transition-colors duration-100 hover:bg-bg-high">
-          <div class="flex justify-between items-start">
-            <span class={`font-mono text-[9px] font-bold px-1.5 py-0.5 tracking-[0.05em] ${
-              p.status === 'RUNNING'
-                ? 'bg-primary text-[#003824]'
-                : 'bg-[#d29922] text-[#1a0e00]'
-            }`}>
-              [{p.status}]
-            </span>
-            <span class="material-symbols-outlined text-[18px] text-primary">
-              {p.status === 'RUNNING' ? 'check_circle' : 'pending'}
-            </span>
+          <div class="split mt-[1em]">
+            <div class="min-w-0">
+              <div class="border-l-2 border-[var(--color-amber)] pl-[1.5ch]">
+                <p class="warn text-[12px]">what it cost</p>
+                <p class="mt-[0.2em] max-w-[72ch]">{p.cost}</p>
+              </div>
+              <p class="faint mt-[0.9em] text-[12px]">{p.stack.join('  ')}</p>
+            </div>
+
+            {p.art && (
+              <figure class="diagram">
+                <pre class="ascii" role="img" aria-label={p.alt} set:html={mark(p.art, p.hl)} />
+                {p.caption && <figcaption class="faint mt-[0.6em] text-[12px]">{p.caption}</figcaption>}
+              </figure>
+            )}
           </div>
-          <h3 class="font-mono text-[15px] font-bold lowercase text-text">{p.name}</h3>
-          <p class="text-[12px] text-text-muted leading-relaxed flex-1">{p.desc}</p>
-          <div class="flex flex-wrap gap-[5px]">
-            {p.stack.map(t => (
-              <span class="font-mono text-[10px] text-outline bg-bg-container
-                           border border-[var(--border-dim)] px-[7px] py-0.5">
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
+        </article>
+      ))
+    }
   </div>
-</section>
+</Pane>

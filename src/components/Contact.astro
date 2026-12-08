@@ -1,37 +1,33 @@
 ---
+import Pane from './Pane.astro';
+
+const links = [
+  { k: 'email', v: 'husamuddin.hamad@gmail.com', h: 'mailto:husamuddin.hamad@gmail.com', primary: true },
+  { k: 'linkedin', v: 'linkedin.com/in/husamuddin', h: 'https://linkedin.com/in/husamuddin' },
+  { k: 'github', v: 'github.com/husamuddin', h: 'https://github.com/husamuddin' },
+];
 ---
 
-<section class="pt-16 pb-20 border-t border-[var(--border-dim)]" id="contact">
-  <div class="container">
-    <div class="max-w-[600px]">
-      <div class="font-mono text-[12px] uppercase tracking-[0.1em] text-primary mb-4">
-        $ ./establish_connection.sh
-      </div>
-      <h2 class="text-[clamp(24px,4vw,36px)] font-bold tracking-[-0.04em] uppercase mb-4 leading-[1.1]">
-        AWAITING SYSTEM HANDSHAKE...
-      </h2>
-      <p class="font-mono text-[14px] text-text-muted leading-relaxed mb-10">
-        Based in Dubai, UAE. Open to relocation and visa sponsorship.<br />
-        Platform Engineering · SRE · DevOps · Cloud Infrastructure.
-      </p>
+<Pane idx={7} title="CONTACT" id="contact" tag="email is fastest">
+  <p class="max-w-[72ch]">
+    If you&rsquo;re building a platform your engineers have to live on, I&rsquo;d like to
+    hear about it.
+  </p>
+  <p class="dim mt-[0.7em] max-w-[72ch]">
+    Based in Dubai, UAE. Looking for full-time platform, infrastructure and SRE
+    roles. Consulting too, when the problem is a good fit.
+  </p>
 
-      <div class="flex flex-col gap-4">
-        <a href="mailto:husamuddin.hamad@gmail.com"
-           class="flex items-center gap-[14px] font-mono text-[14px] text-outline hover:text-primary transition-colors duration-100">
-          <span class="material-symbols-outlined text-[16px]">mail</span>
-          <span>husamuddin.hamad@gmail.com</span>
-        </a>
-        <a href="https://linkedin.com/in/husamuddin" target="_blank" rel="noopener"
-           class="flex items-center gap-[14px] font-mono text-[14px] text-outline hover:text-primary transition-colors duration-100">
-          <span class="text-text-subtle text-[12px]">ssh</span>
-          <span>linkedin.com/in/husamuddin</span>
-        </a>
-        <a href="https://github.com/husamuddin" target="_blank" rel="noopener"
-           class="flex items-center gap-[14px] font-mono text-[14px] text-outline hover:text-primary transition-colors duration-100">
-          <span class="text-text-subtle text-[12px]">cat</span>
-          <span>github.com/husamuddin</span>
-        </a>
-      </div>
-    </div>
-  </div>
-</section>
+  <ul class="mt-[1.2em] flex flex-col gap-[0.35em]">
+    {
+      links.map((l) => (
+        <li class="flex flex-wrap items-baseline gap-x-[1.5ch]">
+          <span class="faint w-[9ch] shrink-0 text-[12px]">{l.k}</span>
+          <a href={l.h} class={l.primary ? 'inv' : ''} {...(l.h.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>
+            {l.v}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Pane>

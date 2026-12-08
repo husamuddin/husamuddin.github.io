@@ -1,0 +1,29 @@
+---
+/*
+ * A titled pane, the way a terminal multiplexer draws a window: a light box
+ * with the title notched into the top border.
+ *
+ * The frame is a 1px CSS border rather than literal U+2500 characters. A row
+ * of box characters is a fixed column count and cannot stretch, so a
+ * character-built frame would need regenerating in JS on every resize and
+ * would still be wrong between stylesheet parse and webfont load. A 1px line
+ * at normal zoom is visually the same thing and it reflows, selects, prints
+ * and reads correctly to a screen reader.
+ */
+interface Props {
+  idx: number;
+  title: string;
+  tag?: string;
+  id?: string;
+}
+const { idx, title, tag, id } = Astro.props;
+---
+
+<section id={id} class="pane" data-pane={idx} tabindex="-1" aria-label={title}>
+  <h2 class="pane-title">
+    <span class="idx">{String(idx)}</span>
+    <span aria-hidden="true" class="faint"> │ </span>{title}
+  </h2>
+  {tag && <span class="pane-tag" aria-hidden="true">{tag}</span>}
+  <slot />
+</section>

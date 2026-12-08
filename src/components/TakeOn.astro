@@ -1,0 +1,93 @@
+---
+import Pane from './Pane.astro';
+
+/*
+ * What I take on: problems a team recognises in itself, not a work history.
+ * No employers, no dates and no outcome figures, by decision: the page is
+ * about what Sam brings, and LinkedIn carries the history. Every row is still
+ * something he has really done, checked against ~/Documents/resume/.
+ *
+ * Prose only. Every row is a one-paragraph idea, and a diagram of it would
+ * only repeat the paragraph. ASCII is kept for structure prose cannot carry.
+ *
+ * Each row opens with a capability label, the words a job post would use, so
+ * a reader scanning for "observability" or "gitops" finds it in seconds. The
+ * problem and the approach under it are the evidence for that label, and the
+ * tools line is in readable text, not faint, because it is what gets matched.
+ */
+const rows = [
+  {
+    area: 'infrastructure as code · gitops',
+    problem: 'Your infrastructure depends on one person.',
+    approach:
+      'I put the whole setup into code, so anyone on the team can read it, review it and change it safely. Terraform describes the infrastructure, Kubernetes runs the apps, and ArgoCD keeps what is running matched to what is in git. I have led moves like this away from hand-managed servers and Docker Swarm, and split large apps into smaller services without pausing the product.',
+    tools: ['Terraform', 'Terragrunt', 'Kubernetes', 'ArgoCD', 'Helm'],
+  },
+  {
+    area: 'security · compliance',
+    problem: 'You need to pass a security or compliance audit.',
+    approach:
+      'Rules hold when the platform enforces them, not when people remember them. A change that breaks a rule is blocked before it goes live, people get only the access they need, and the evidence an auditor asks for comes straight from the platform instead of a spreadsheet. I have led PCI DSS and SOC 2 for a payments platform, through repeated audits.',
+    tools: ['Kyverno', 'OPA', 'RBAC', 'IAM', 'Istio'],
+  },
+  {
+    area: 'platform engineering · self-service',
+    problem: 'Developers wait on the platform team for routine changes.',
+    approach:
+      'When developers keep asking the platform team for the same thing, I turn it into self-service. They describe what they need in their own repository, and the platform sets it up for them automatically. I build this with Kubernetes operators written in Go. Setting up alerts is usually the first thing teams handle this way.',
+    tools: ['Go', 'Kubernetes operators', 'CRDs', 'Alertmanager'],
+  },
+  {
+    area: 'ci/cd · preview environments',
+    problem: 'Developers wait in line to test their changes.',
+    approach:
+      'Every pull request gets its own temporary environment. It appears when the pull request opens and disappears when it closes, so reviewers can try the change while it runs. Moving a release from dev to staging to production is written down in git and happens step by step, not by someone clicking a button.',
+    tools: ['ArgoCD ApplicationSet', 'Kargo', 'Kubernetes'],
+  },
+  {
+    area: 'zero-downtime migrations',
+    problem: 'You need to move a live system without downtime.',
+    approach:
+      'The old and new systems run side by side, and traffic moves to the new one a little at a time. If anything goes wrong, it can move back at any step. I have moved login systems, databases and whole clusters this way.',
+    tools: ['Ory Oathkeeper', 'Go', 'Kafka Connect', 'Kubernetes'],
+  },
+  {
+    area: 'cost · autoscaling',
+    problem: 'Your cloud bill grows faster than your usage.',
+    approach:
+      'I plan for cost from the start instead of cutting it once a quarter. Apps scale up and down with demand instead of running at full size all day, data moves the cheaper way by default, and every environment’s spend is visible before anyone decides what to cut.',
+    tools: ['KEDA', 'Karpenter', 'Kafka Connect', 'OpenCost'],
+  },
+  {
+    area: 'observability · incident response',
+    problem: 'Your team gets paged for alerts that don’t matter.',
+    approach:
+      'Fewer alerts, each with someone responsible and a clear next step. Metrics, logs and traces are in one place, so whoever gets paged can see what is happening straight away. When something does break, the team writes up what happened without blame, and the fixes are tracked until they are done.',
+    tools: ['Prometheus', 'Grafana', 'Loki', 'OpenTelemetry', 'Datadog'],
+  },
+  {
+    area: 'automation · ai agents',
+    problem: 'Your team does repetitive work by hand.',
+    approach:
+      'Repetitive operations work becomes an automated workflow. On the platform I use Argo Workflows and Step Functions. Where an AI model is reliable enough to trust, I use n8n and LLM agents, and where it is not, a person stays in the loop.',
+    tools: ['Argo Workflows', 'Step Functions', 'n8n', 'MCP', 'Ollama'],
+  },
+];
+---
+
+<Pane idx={2} title="PROBLEMS I SOLVE" id="take-on">
+  <div class="flex flex-col">
+    {
+      rows.map((r, i) => (
+        <article class={i > 0 ? 'mt-[1.5em] border-t border-[var(--color-border)] pt-[1.3em]' : ''}>
+          <p class="ok text-[12px]">{r.area}</p>
+          <h3 class="row-mark mt-[0.3em] font-bold">{r.problem}</h3>
+          <p class="dim mt-[0.5em] max-w-[72ch]">{r.approach}</p>
+          <p class="dim mt-[0.7em] flex flex-wrap gap-x-[2ch] text-[12px]">
+            {r.tools.map((t) => <span>{t}</span>)}
+          </p>
+        </article>
+      ))
+    }
+  </div>
+</Pane>

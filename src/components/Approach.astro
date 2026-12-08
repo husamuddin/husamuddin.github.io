@@ -1,0 +1,39 @@
+---
+import Pane from './Pane.astro';
+
+const positions = [
+  {
+    claim: 'If it isn’t in git, it doesn’t exist.',
+    body: 'The environments I own rebuild from a repository. Not because GitOps is fashionable, but because the alternative is a cluster only one person understands, and that person eventually takes a holiday.',
+  },
+  {
+    claim: 'Make the right way the easy way.',
+    body: 'Guardrails beat gates. A paved path people choose because it is faster, and policies that say why they said no, do more for a platform than any review board.',
+  },
+  {
+    claim: 'I build for the developer on the other side.',
+    body: 'I wrote services for years before running the platforms under them. So I design the interface first, and judge a platform by how little its users need to know about it.',
+  },
+  {
+    claim: 'Write the runbook while it is calm.',
+    body: 'Disaster recovery that lives in someone’s head is a hope, not a plan. The time to write it down is before the incident, when there is time to get it right.',
+  },
+  {
+    claim: 'Postmortems are about the system, not the person.',
+    body: 'Blameless, written down, and only finished when the follow-ups are. An incident that teaches nothing is just going to happen again.',
+  },
+];
+---
+
+<Pane idx={4} title="HOW I WORK" id="approach">
+  <dl class="flex flex-col gap-[1em]">
+    {
+      positions.map((p) => (
+        <div>
+          <dt class="ok font-bold">{p.claim}</dt>
+          <dd class="dim mt-[0.2em] max-w-[78ch]">{p.body}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</Pane>

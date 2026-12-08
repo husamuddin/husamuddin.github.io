@@ -1,20 +1,81 @@
 ---
+/*
+ * The terminal window's title bar, which is also the section nav: one tab per
+ * pane. Every part is a control or a true statement. The tabs jump, the
+ * current tab follows the reader (set from Keys.astro), and the size on the
+ * right is the window's real width and height in character cells, measured
+ * live. No traffic-light dots: three circles that do nothing are costume.
+ */
+const tabs = [
+  { n: 1, id: 'whoami', l: 'whoami' },
+  { n: 2, id: 'take-on', l: 'problems' },
+  { n: 3, id: 'industries', l: 'industries' },
+  { n: 4, id: 'approach', l: 'how' },
+  { n: 5, id: 'joining', l: 'joining' },
+  { n: 6, id: 'projects', l: 'lab' },
+  { n: 7, id: 'contact', l: 'contact' },
+];
 ---
 
-<nav class="sticky top-0 z-40 flex justify-between items-center w-full px-4 h-12
-            bg-bg text-primary font-mono text-[13px] uppercase tracking-[0.02em]
-            border-b border-[var(--border-dim)]">
-  <div>
-    <span class="font-bold tracking-[-0.02em]">&gt; root@husamuddin: ~/platform-engineer</span>
-  </div>
-  <div class="hidden md:flex gap-8">
-    <span class="text-[12px] text-primary border-b-2 border-primary pb-1">[UPTIME: 12+ YRS]</span>
-    <span class="text-[12px] text-outline hover:text-primary transition-colors duration-100 cursor-default">[AVAILABLE]</span>
-  </div>
-  <div class="flex gap-2">
-    <span class="material-symbols-outlined text-[18px] text-primary p-1 cursor-default transition-all duration-100
-                 hover:bg-primary hover:text-bg" title="Terminal">terminal</span>
-    <span class="material-symbols-outlined text-[18px] text-primary p-1 cursor-default transition-all duration-100
-                 hover:bg-primary hover:text-bg" title="Infrastructure">settings_input_component</span>
-  </div>
-</nav>
+<header
+  class="titlebar sticky top-0 z-40 border-b border-[var(--color-border)] bg-bg-low"
+  style="height: var(--title-h)"
+>
+  <nav class="flex h-full items-stretch text-[12px]" aria-label="Sections">
+    <a
+      href="#whoami"
+      class="flex shrink-0 items-center border-r border-[var(--color-border)] px-[2ch] font-bold text-text hover:text-primary"
+    >
+      husamuddin<span class="faint">@dxb</span>
+    </a>
+    <ul class="hidden min-w-0 items-stretch overflow-hidden whitespace-nowrap md:flex">
+      {
+        tabs.map((t) => (
+          <li class="flex">
+            <a
+              href={`#${t.id}`}
+              data-tab={t.id}
+              class="tab flex items-center border-r border-[var(--color-border)] px-[1.4ch] hover:text-primary hover:no-underline"
+            >
+              <span class="ok">{t.n}</span>
+              <span>:{t.l}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <span
+      data-term-size
+      class="faint ml-auto hidden items-center px-[2ch] whitespace-nowrap lg:flex"
+      title="Window size in character cells, columns × rows"
+    ></span>
+    <a href="mailto:husamuddin.hamad@gmail.com" class="ml-auto flex items-center px-[2ch] md:hidden">email</a>
+  </nav>
+</header>
+
+<script>
+  /* cols × rows of body text that fit in the window right now. Measured from
+     a real glyph, so it stays true across the font-size breakpoint. */
+  const out = document.querySelector<HTMLElement>('[data-term-size]');
+  const main = document.querySelector<HTMLElement>('.term > main');
+  if (out && main) {
+    const probe = document.createElement('span');
+    probe.textContent = '0'.repeat(10);
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
+    main.appendChild(probe);
+    const measure = () => {
+      const cs = getComputedStyle(main);
+      const cw = probe.getBoundingClientRect().width / 10;
+      const lh = parseFloat(getComputedStyle(document.body).lineHeight);
+      const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      /* Rows exclude the title bar and the status bar: they are not text. */
+      const chrome = (document.querySelector('.titlebar')?.clientHeight ?? 0) +
+        (document.querySelector('.statusbar')?.clientHeight ?? 0);
+      if (!cw || !lh) return;
+      out.textContent = `${Math.floor(w / cw)}×${Math.floor((innerHeight - chrome) / lh)}`;
+    };
+    measure();
+    addEventListener('resize', measure);
+    document.fonts?.ready.then(measure);
+  }
+</script>

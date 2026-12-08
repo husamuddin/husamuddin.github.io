@@ -1,0 +1,243 @@
+---
+/*
+ * Keyboard navigation and the help overlay.
+ *
+ * A hint bar advertising keys that do nothing is a control surface that lies,
+ * which is the costume this site is trying to avoid. So these keys are really
+ * bound, and the hints only render where a keyboard exists.
+ *
+ * WCAG 2.1.4 (Character Key Shortcuts, Level A) requires single-character
+ * shortcuts to be switchable off. The status bar carries the off switch and
+ * the choice persists. `/` is deliberately not bound: it shadows Firefox
+ * quick-find and would reimplement Ctrl+F worse than the browser does.
+ */
+const keys = [
+  { k: 'j / k', d: 'next / prev section' },
+  { k: '1 … 7', d: 'jump to section' },
+  { k: 'g / G', d: 'top / bottom' },
+  { k: '?', d: 'this help' },
+  { k: 'Esc', d: 'close' },
+];
+---
+
+<div
+  data-help
+  hidden
+  class="fixed inset-0 z-50 hidden place-items-center bg-[rgba(10,10,11,0.82)] p-[2ch]"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Keyboard shortcuts"
+>
+  <div class="pane w-full max-w-[52ch] bg-bg" style="margin-top:0">
+    <h2 class="pane-title"><span class="idx">?</span><span class="faint" aria-hidden="true"> │ </span>KEYS</h2>
+    <dl class="flex flex-col gap-[0.4em]">
+      {
+        keys.map((r) => (
+          <div class="flex gap-[2ch]">
+            <dt class="ok w-[8ch] shrink-0">{r.k}</dt>
+            <dd class="dim">{r.d}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="faint mt-[1em] text-[12px]">
+      Shortcuts can be turned off from the status bar.
+    </p>
+  </div>
+</div>
+
+<!-- Hints render only where there is a keyboard to press. -->
+<div
+  class="keybar pointer-events-none fixed left-0 z-30 hidden w-full justify-center
+         text-[12px]"
+  style="bottom: calc(var(--bar-h) + var(--keybar-lift) + 6px)"
+  aria-hidden="true"
+  data-keybar
+>
+  <span class="dim bg-bg px-[1ch] opacity-80">
+    <span class="ok">j/k</span> move · <span class="ok">1-7</span> jump ·
+    <span class="ok">?</span> keys
+  </span>
+</div>
+
+<script>
+  const panes = () => Array.from(document.querySelectorAll<HTMLElement>('[data-pane]'));
+  const help = document.querySelector<HTMLElement>('[data-help]');
+  const keybar = document.querySelector<HTMLElement>('[data-keybar]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-keys-toggle]');
+  const stateLabel = document.querySelector<HTMLElement>('[data-keys-state]');
+  const sbSection = document.querySelector<HTMLElement>('[data-sb-section]');
+  const sbIdx = document.querySelector<HTMLElement>('[data-sb-idx]');
+  const sbPos = document.querySelector<HTMLElement>('[data-sb-pos]');
+  const sbMode = document.querySelector<HTMLElement>('[data-sb-mode]');
+  const tabs = Array.from(document.querySelectorAll<HTMLElement>('[data-tab]'));
+
+  let keyboardSeen = false;
+  let enabled = true;
+  try {
+    enabled = localStorage.getItem('keys') !== 'off';
+  } catch {
+    /* private mode */
+  }
+
+  function paint() {
+    if (stateLabel) stateLabel.textContent = enabled ? 'on' : 'off';
+    toggle?.setAttribute('aria-pressed', String(enabled));
+    if (keybar) keybar.style.display = enabled && keyboardSeen ? 'flex' : 'none';
+  }
+  paint();
+
+  toggle?.addEventListener('click', () => {
+    enabled = !enabled;
+    try {
+      localStorage.setItem('keys', enabled ? 'on' : 'off');
+    } catch {
+      /* ignore */
+    }
+    paint();
+  });
+
+  let current = 0;
+
+  function go(i: number) {
+    const list = panes();
+    if (!list.length) return;
+    current = Math.max(0, Math.min(list.length - 1, i));
+    const el = list[current];
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+    pin(current);
+  }
+
+  function showHelp(on: boolean) {
+    if (!help) return;
+    /* A real mode: while the overlay is open, Esc closes and the rest is inert. */
+    if (sbMode) sbMode.textContent = on ? 'HELP' : 'NORMAL';
+    help.hidden = !on;
+    help.classList.toggle('hidden', !on);
+    help.classList.toggle('grid', on);
+  }
+
+  /* Only advertise shortcuts once a keyboard has actually been used. */
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Tab' || e.key.length === 1) {
+        keyboardSeen = true;
+        paint();
+      }
+    },
+    { once: false, capture: true }
+  );
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      showHelp(false);
+      return;
+    }
+    if (!enabled) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+
+    if (e.key === 'j') { e.preventDefault(); go(current + 1); }
+    else if (e.key === 'k') { e.preventDefault(); go(current - 1); }
+    else if (e.key === 'g') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (e.key === 'G') { e.preventDefault(); go(panes().length - 1); }
+    else if (e.key === '?') { e.preventDefault(); showHelp(help?.hidden ?? true); }
+    else if (/^[1-7]$/.test(e.key)) { e.preventDefault(); go(Number(e.key) - 1); }
+  });
+
+  help?.addEventListener('click', (e) => {
+    if (e.target === help) showHelp(false);
+  });
+
+  /* Status bar reflects where the reader actually is. */
+  const list = panes();
+
+  /*
+   * Which pane is current.
+   *
+   * Navigating (a tab, the name link, 1-7, j, k, G) says exactly where the
+   * reader is going, so that pane is pinned the moment they ask and stays
+   * pinned through the smooth scroll and after it, even if the page bottoms
+   * out before the pane reaches the top. The pin lets go as soon as the
+   * reader scrolls by hand.
+   *
+   * Otherwise it is the last pane whose top has passed a reading line a
+   * quarter of the way down, with the first pane at the very top and the
+   * last at the very bottom, where short panes never reach that line.
+   */
+  let pinned = -1;
+
+  function pin(i: number) {
+    pinned = i;
+    mark(i);
+  }
+
+  function sync() {
+    if (pinned >= 0) return mark(pinned);
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    if (h.scrollTop <= 2) return mark(0);
+    if (max > 4 && h.scrollTop >= max - 2) return mark(list.length - 1);
+    const line = innerHeight * 0.25;
+    let i = 0;
+    list.forEach((p, j) => {
+      if (p.getBoundingClientRect().top <= line) i = j;
+    });
+    mark(i);
+  }
+
+  function mark(i: number) {
+    const el = list[i];
+    if (!el) return;
+    current = i;
+    const label = el.getAttribute('aria-label') ?? '';
+    if (sbSection) sbSection.textContent = label.toLowerCase();
+    if (sbIdx) sbIdx.textContent = String(i + 1);
+    for (const t of tabs) {
+      if (t.dataset.tab === el.id) t.setAttribute('aria-current', 'location');
+      else t.removeAttribute('aria-current');
+    }
+    /* The current pane brightens its frame, as a multiplexer does. */
+    list.forEach((p, j) => p.classList.toggle('is-active', j === i));
+  }
+
+  /* In-page links to a pane pin it. */
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!a) return;
+    const i = list.findIndex((p) => '#' + p.id === a.getAttribute('href'));
+    if (i >= 0) pin(i);
+  });
+
+  /* Any scrolling input from the reader releases the pin. Keys this script
+     binds re-pin straight after, inside go(). */
+  const release = () => {
+    if (pinned < 0) return;
+    pinned = -1;
+    sync();
+  };
+  addEventListener('wheel', release, { passive: true });
+  addEventListener('touchstart', release, { passive: true });
+  addEventListener('keydown', release, { capture: true });
+  /* Dragging the scrollbar: a mousedown that lands on no element's content. */
+  addEventListener('mousedown', (e) => {
+    if (e.target === document.documentElement) release();
+  });
+
+  function pos() {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    sync();
+    if (!sbPos) return;
+    if (max <= 4) sbPos.textContent = 'All';
+    else if (h.scrollTop <= 2) sbPos.textContent = 'Top';
+    else if (h.scrollTop >= max - 2) sbPos.textContent = 'Bot';
+    else sbPos.textContent = `${Math.round((h.scrollTop / max) * 100)}%`;
+  }
+  addEventListener('scroll', pos, { passive: true });
+  pos();
+</script>

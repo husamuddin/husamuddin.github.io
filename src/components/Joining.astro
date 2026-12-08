@@ -1,0 +1,47 @@
+---
+import Pane from './Pane.astro';
+
+/*
+ * How Sam starts on a new team. This is a stated plan, not a claim about the
+ * past, so it is written as intent. The consulting line covers the second
+ * audience without making it the pitch.
+ */
+const steps = [
+  {
+    t: 'Follow the path first.',
+    d: 'One change from commit to production, one alert from firing to fixed. That is where the real platform is, whatever the diagrams say.',
+  },
+  {
+    t: 'Fix the biggest wait.',
+    d: 'Find the step people wait on most, whether an environment, an approval or a ticket to the platform team, and fix that one first. Small and visible beats ambitious and late.',
+  },
+  {
+    t: 'Write the platform down.',
+    d: 'What I learned goes into code and docs: infrastructure in Terraform, delivery in git, a runbook for everything that can page someone.',
+  },
+  {
+    t: 'Hand over interfaces, not tickets.',
+    d: 'Give teams self-service for what they keep asking for, with guardrails so that self-service stays safe.',
+  },
+];
+---
+
+<Pane idx={5} title="JOINING A TEAM" id="joining">
+  <ol class="flex flex-col gap-[1em]">
+    {
+      steps.map((s, i) => (
+        <li class="flex gap-[2ch]">
+          <span class="ok shrink-0 font-bold">{String(i + 1).padStart(2, '0')}</span>
+          <div class="min-w-0">
+            <p class="font-bold">{s.t}</p>
+            <p class="dim mt-[0.2em] max-w-[72ch]">{s.d}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="dim mt-[1.4em] max-w-[76ch] border-t border-[var(--color-border)] pt-[1.1em]">
+    Consulting works the same way, scoped to the problem you bring: a migration, an
+    audit, or a platform that needs a second pair of hands.
+  </p>
+</Pane>

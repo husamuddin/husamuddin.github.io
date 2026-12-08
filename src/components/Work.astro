@@ -1,0 +1,170 @@
+---
+import Pane from './Pane.astro';
+
+/*
+ * Every figure stays attached to a company and a date, and each appears
+ * exactly once on the page. Prose is cut to problem/built one-liners; the
+ * diagram carries the rest. Each box is a claim, so diagrams name only
+ * components the resume names: no Debezium here, that belongs to the
+ * city-events project, not to Hudl.
+ */
+const cases = [
+  {
+    chip: '1h → 18min',
+    result: 'Alert setup time, and platform-team dependency cut by half.',
+    where: 'Hudl StatsBomb',
+    when: '2023-2025',
+    problem:
+      'Every alert rule and notification channel came through the platform team. We were the bottleneck on something the product teams understood better, since they were the ones getting paged.',
+    built:
+      'A Kubernetes operator in Go. Teams declare their Alertmanager rules and Slack or email routing as Kubernetes resources next to their own code, and the operator reconciles them.',
+    stack: ['Go', 'operator', 'Prometheus', 'Alertmanager', 'Loki'],
+    alt: 'A team declares an alert rule as a Kubernetes custom resource in their own repository. A Go operator reconciles it into Alertmanager, which routes to Slack or email.',
+    art: ` team repo
+ ┌──────────────┐
+ │ AlertRule CR │
+ └──────┬───────┘
+        │ apply
+        ▼
+ ┌──────────────┐
+ │ operator (Go)│ reconcile
+ └──────┬───────┘
+        ▼
+ ┌──────────────┐    slack
+ │ alertmanager │──▶ email
+ └──────────────┘`,
+  },
+  {
+    chip: '~6k req/s',
+    result: 'At 99.9% reliability, with no downtime window at any point.',
+    where: 'Hudl StatsBomb',
+    when: '2023-2025',
+    problem:
+      'A legacy self-managed authentication system had to become Auth0, on a service that could not take a downtime window.',
+    built:
+      'I led the research and implemented an Ory Oathkeeper proxy layer with a Go backend service behind it, routing requests between the legacy system and Auth0, with policy and access control enforced at the proxy.',
+    stack: ['Go', 'Ory Oathkeeper', 'Auth0', 'Kubernetes'],
+    alt: 'Client requests hit an Ory Oathkeeper proxy with a Go backend, which enforces policy and access control and routes each request either to the legacy authentication system or to Auth0.',
+    art: `      client
+        │
+        ▼
+ ┌───────────────┐
+ │ ory oathkeeper│  policy +
+ │  + go backend │  access ctl
+ └───┬───────┬───┘
+     │       │
+     ▼       ▼
+ ┌────────┐ ┌───────┐
+ │ legacy │ │ auth0 │
+ │  auth  │ │       │
+ └────────┘ └───────┘`,
+  },
+  {
+    chip: 'cost −60%',
+    result: 'On database migrations, with data integrity held at 100%.',
+    where: 'Hudl StatsBomb',
+    when: '2023-2025',
+    problem:
+      'AWS DMS was the default tool for moving data between databases, and it was quietly expensive for what it did.',
+    built:
+      'Kafka and Kafka Connect in its place across multiple database migrations, holding data integrity at 100% throughout.',
+    stack: ['Kafka', 'Kafka Connect', 'AWS DMS', 'AWS'],
+    alt: 'Before: source database through AWS DMS to target database. After: source database through Kafka with Kafka Connect to target database, at lower cost.',
+    art: `   before          after
+  ┌───────┐       ┌───────┐
+  │ source│       │ source│
+  └───┬───┘       └───┬───┘
+      │               │
+  ┌───▼───┐    ┌──────▼──────┐
+  │  dms  │    │    kafka    │
+  │  $$$  │    │  + connect  │
+  └───┬───┘    └──────┬──────┘
+      │               │
+  ┌───▼───┐       ┌───▼───┐
+  │ target│       │ target│
+  └───────┘       └───────┘`,
+  },
+  {
+    chip: '~3 days → same day',
+    result: 'Environment turnaround. Rolling out progressively across the domain services.',
+    where: 'Yassir',
+    when: '2026, in progress',
+    current: true,
+    problem:
+      'Getting a branch somewhere testable meant waiting on a shared environment.',
+    built:
+      'Ephemeral preview environments driven by an ArgoCD ApplicationSet. Opening a pull request creates its own environment, and closing it takes that environment away.',
+    stack: ['ArgoCD', 'ApplicationSet', 'Kubernetes'],
+    alt: 'Opening a pull request triggers an ArgoCD ApplicationSet which creates a dedicated preview environment in its own namespace. Closing the pull request reaps it.',
+    art: ` PR opened
+     │
+     ▼
+ ApplicationSet
+     │
+     ▼
+ ┌─────────────┐
+ │ preview env │
+ │ (namespace) │
+ └──────┬──────┘
+        │
+ PR closed ──▶ reaped`,
+  },
+];
+
+const also = [
+  { chip: '−30%', t: 'infrastructure cost, with KEDA scaling workloads to demand instead of peak.' },
+  { chip: '~80%', t: 'of repetitive work automated with Argo Workflows and Step Functions, giving teams back ten hours a week each.' },
+  { chip: '5d → 2d', t: 'project kickoff, via a scaffolding repo generating codebases, Kubernetes config and baseline alerts.' },
+];
+---
+
+<Pane idx={2} title="SELECTED WORK" id="work">
+  <div class="flex flex-col">
+    {
+      cases.map((c, i) => (
+        <article class={i > 0 ? 'mt-[1.6em] border-t border-[var(--color-border)] pt-[1.4em]' : ''}>
+          <div class="flex flex-wrap items-baseline gap-x-[1.5ch] gap-y-[0.3em]">
+            <span class={c.current ? 'inv-dim' : 'inv'}>{c.chip}</span>
+            <span class="min-w-0">{c.result}</span>
+          </div>
+          <p class="faint mt-[0.4em] text-[12px]">
+            {c.where} · {c.when}
+          </p>
+
+          <div class="mt-[1em] grid gap-[2ch] md:grid-cols-[minmax(0,1fr)_auto]">
+            <div class="min-w-0 flex flex-col gap-[0.7em]">
+              <p class="flex gap-[1ch]">
+                <span class="faint w-[8ch] shrink-0 text-[12px]">problem</span>
+                <span class="dim min-w-0">{c.problem}</span>
+              </p>
+              <p class="flex gap-[1ch]">
+                <span class="faint w-[8ch] shrink-0 text-[12px]">built</span>
+                <span class="dim min-w-0">{c.built}</span>
+              </p>
+              <p class="flex flex-wrap gap-x-[1.5ch] gap-y-[0.2em]">
+                <span class="faint w-[8ch] shrink-0 text-[12px]">stack</span>
+                <span class="faint min-w-0 text-[12px]">{c.stack.join('  ')}</span>
+              </p>
+            </div>
+
+            <pre class="ascii md:border-l md:border-[var(--color-border)] md:pl-[2ch]" role="img" aria-label={c.alt}>{c.art}</pre>
+          </div>
+        </article>
+      ))
+    }
+
+    <div class="mt-[1.6em] border-t border-[var(--color-border)] pt-[1.4em]">
+      <p class="faint mb-[0.7em] text-[12px]">also, at Hudl StatsBomb</p>
+      <ul class="flex flex-col gap-[0.5em]">
+        {
+          also.map((a) => (
+            <li class="flex flex-wrap items-baseline gap-x-[1.5ch]">
+              <span class="ok w-[9ch] shrink-0">{a.chip}</span>
+              <span class="dim min-w-0">{a.t}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</Pane>

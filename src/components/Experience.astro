@@ -1,117 +1,136 @@
 ---
-const logs = [
+import Pane from './Pane.astro';
+
+/*
+ * Stays a real <ol> of plain text, never a <pre>. This is the most-skimmed
+ * section and a character grid makes it unskimmable on half of devices.
+ *
+ * The span bar is drawn to scale: 2014-2018 is 4 years at 6 blocks, 2018-2026
+ * is 8.9 years at 13 blocks. It is also why the copy says "since 2014" and
+ * "since 2018" rather than round totals. Jun 2014 to Nov 2026 is 12y5m, and
+ * the platform-titled roles sum to about 7 years, so a drawn timeline would
+ * visibly contradict "13 years" and "8+ years".
+ */
+const span = ` 2014 ░░░░░░████░░█████ 2026
+ ░ software   █ platform & infra`;
+
+const roles = [
   {
-    period: "2023-Q1 → NOW",
-    tag: "[SUCCESS] cloud_platform_engineer:",
-    company: "Hudl StatsBomb",
-    highlights: [
-      "Architected Kubernetes infra on AWS EKS for real-time sports analytics workloads.",
-      "Built K8s Loki Alert Rules Operator — dev teams configure alerting without platform team.",
-      "Replaced AWS DMS with Kafka Connect for DB migrations, cutting cost significantly.",
-      "Implemented KEDA autoscaling to sustain availability and eliminate idle spend.",
-      "Led Auth0 migration via Ory Oathkeeper proxy + Go backend for zero-downtime transition.",
+    from: 'May 2026', to: 'now', current: true,
+    title: 'Senior DevOps Engineer', company: 'Yassir',
+    ctx: 'Super app: ride-hailing, delivery and digital finance, 45+ cities.',
+    points: [
+      'Kargo as a promotion layer, replacing manual ArgoCD syncs with progressive rollouts across dev, staging and production.',
+      'Datadog across the clusters, with on-call and escalation policies for client-facing services, cutting detection time and alert noise.',
+      'OpenCost across all environments for cost visibility, ahead of cost-reduction planning.',
     ],
-    stack: ["EKS", "Terraform", "ArgoCD", "Kafka", "Go", "Prometheus", "KEDA"],
+    stack: ['Kubernetes', 'ArgoCD', 'Kargo', 'Datadog', 'OpenCost'],
   },
   {
-    period: "2021-Q4 → 2023-Q1",
-    tag: "[SUCCESS] senior_fullstack_engineer:",
-    company: "Hudl StatsBomb",
-    highlights: [
-      "Built and maintained services in Node.js, Go, Python — reduced API latency.",
-      "Designed Kafka event-driven communication flows for high-load reliability.",
-      "Led technical evaluations of cloud solutions and new stacks.",
+    from: 'Jan 2026', to: 'Mar 2026',
+    title: 'Senior DevOps Engineer', company: 'Thndr',
+    ctx: 'Mobile-first investment platform, 4M+ retail investors.',
+    points: [
+      'Kyverno admission policies enforcing cluster-wide security and access control, with automated compliance reports.',
+      'Led RCA and postmortems, with follow-up actions tracked to resolution.',
     ],
-    stack: ["Node.js", "Go", "Python", "Kafka"],
+    stack: ['Kyverno', 'OPA', 'Datadog', 'RBAC'],
   },
   {
-    period: "2020-Q4 → 2021-Q3",
-    tag: "[SUCCESS] technical_team_lead:",
-    company: "Vapulus (Fintech)",
-    highlights: [
-      "Architected payment systems on AWS with 99.99% uptime SLA.",
-      "Led SOC 2 and PCI DSS compliance — passed multiple audits.",
-      "Implemented Istio service mesh across payment services.",
-      "Migrated Docker Swarm cluster to AWS EKS, cutting outages and cost.",
+    from: 'May 2025', to: 'Dec 2025',
+    title: 'Freelance Platform and Infrastructure Engineer', company: 'Independent',
+    ctx: 'Three client platforms, Terraform through to frontend.',
+    points: [
+      'A news platform on DigitalOcean: hub-and-spoke architecture, Terraform with Atlantis, GitHub Actions delivery, cross-cluster observability with Prometheus and Grafana.',
+      'A book library platform on AWS using ECS, Lambda and Amplify, wired to Grafana Cloud through OpenTelemetry.',
+      'A collage art gallery built from nothing: pixel-precision canvas editor, CMS, proxy service, React frontend.',
     ],
-    stack: ["AWS EKS", "Terraform", "Helm", "Istio"],
+    stack: ['AWS', 'DigitalOcean', 'Terraform', 'Atlantis', 'OpenTelemetry'],
   },
   {
-    period: "2018 → 2020-Q3",
-    tag: "[SUCCESS] technical_team_lead:",
-    company: "Tqweem Masr (EdTech)",
-    highlights: [
-      "Decomposed monolithic system to microservices using the strangler pattern.",
-      "Led DevOps automation initiatives for zero-downtime releases.",
+    from: 'Mar 2023', to: 'May 2025',
+    title: 'DevOps / Cloud Platform Engineer', company: 'Hudl StatsBomb',
+    ctx: 'Video and sports data analytics for professional teams worldwide.',
+    points: [
+      'Architected and ran the Kubernetes infrastructure on AWS EKS behind real-time analytics workloads, holding uptime as load grew.',
+      'Automated provisioning with Terraform, Atlantis, Helm and Kustomize under ArgoCD, so environments stopped drifting.',
+      'Contributed to large MongoDB cluster migrations, authoring the disaster recovery runbooks, with zero data loss.',
     ],
-    stack: ["Node.js", "Docker", "Redis", "Jenkins"],
+    stack: ['AWS EKS', 'Terraform', 'ArgoCD', 'Kafka', 'Go', 'Prometheus', 'KEDA'],
   },
   {
-    period: "2017-Q3 → 2018",
-    tag: "[SUCCESS] senior_fullstack_developer:",
-    company: "Tqweem Masr",
-    highlights: [
-      "Built real-time assessment tools with Node.js and Python.",
+    from: 'Oct 2021', to: 'Feb 2023',
+    title: 'Senior Software Engineer', company: 'Hudl StatsBomb',
+    ctx: 'Same company, before moving to the platform side.',
+    points: [
+      'Services in Node.js, Go and Python, cutting API latency under production load.',
+      'Designed the Kafka event-driven flows that held reliability up under heavy traffic.',
     ],
-    stack: ["Node.js", "Python", "Docker"],
+    stack: ['Go', 'Node.js', 'Python', 'Kafka'],
   },
   {
-    period: "2016-Q2 → 2017-Q2",
-    tag: "[SUCCESS] fullstack_developer:",
-    company: "Ousta Technologies",
-    highlights: [
-      "Built ride platform and implemented pub/sub event stream for real-time tracking.",
+    from: 'Oct 2020', to: 'Sep 2021',
+    title: 'Technical Team Lead, DevOps and Platform', company: 'Vapulus',
+    ctx: 'Payment platform connecting businesses to global payment methods.',
+    points: [
+      'Ran payment infrastructure on AWS against a 99.99% uptime SLA.',
+      'Took SOC 2 and PCI DSS through multiple audits with a 100% pass rate, building the controls and monitoring they required.',
+      'Led the migration off Docker Swarm onto AWS EKS, cutting infrastructure cost by roughly 30%. Istio across the payment services.',
     ],
-    stack: ["Node.js", "PHP", "Redis", "React"],
+    stack: ['AWS EKS', 'Istio', 'Terraform', 'Helm', 'SOC 2', 'PCI DSS'],
   },
+];
+
+const earlier = [
+  { y: '2018-20', t: 'Technical Team Lead, Backend and DevOps', c: 'Tqweem Masr', n: 'Broke the monolith into services with the strangler pattern. Jenkins and Docker for zero-downtime releases.' },
+  { y: '2017-18', t: 'Senior Full Stack Developer', c: 'Tqweem Masr', n: 'Assessment tooling in Node.js and Python.' },
+  { y: '2016-17', t: 'Full Stack Developer', c: 'Ousta Technologies', n: 'Built the Redis pub/sub stream tracking rides in real time.' },
+  { y: '2015-16', t: 'Full Stack Developer', c: 'Simplative', n: 'Custom software for mobile, web and enterprise clients.' },
+  { y: '2014-15', t: 'Backend Developer', c: 'Media Pan Arab', n: 'Backend for a high-traffic sports media platform.' },
 ];
 ---
 
-<section class="py-16" id="experience">
-  <div class="container">
-    <div class="section-header">
-      <h2 class="section-title">
-        <span class="prompt">$</span> tail -f /var/log/impact_audit.log
-      </h2>
-    </div>
+<Pane idx={3} title="EXPERIENCE" id="experience" tag="since 2014">
+  <pre class="ascii bar-fill mb-[1.4em]" role="img" aria-label="Timeline to scale. Software roles from 2014 to 2018, platform and infrastructure from 2018 to 2021, a return to software engineering at Hudl from 2021 to early 2023, then platform and infrastructure from 2023 to the present.">{span}</pre>
 
-    <div class="flex flex-col gap-1 font-mono">
-      {logs.map((entry, i) => (
-        <div class={`p-4 border transition-all duration-100 hover:bg-bg-low hover:border-[var(--border-dim)] ${
-          i === 0
-            ? 'bg-bg-low border-[var(--border-dim)]'
-            : 'border-transparent'
-        }`}>
-          <div class={`flex flex-wrap gap-4 items-baseline text-[13px] max-sm:flex-col max-sm:gap-1 ${
-            i === 0 || (i > 0 && i <= 2) ? 'mb-4' : ''
-          }`}>
-            <span class="text-outline shrink-0 text-[12px] max-sm:text-[10px]">[{entry.period}]</span>
-            <span class="text-primary shrink-0 text-[12px]">{entry.tag}</span>
-            <span class="text-text font-medium font-sans text-[14px]">{entry.company}</span>
+  <ol class="flex flex-col">
+    {
+      roles.map((r, i) => (
+        <li class={i > 0 ? 'mt-[1.2em] border-t border-[var(--color-border)] pt-[1.1em]' : ''}>
+          <div class="flex flex-wrap items-baseline gap-x-[1.5ch]">
+            <span class={`shrink-0 text-[12px] ${r.current ? 'ok' : 'faint'}`}>
+              {r.from} → {r.to}
+            </span>
+            <h3 class="font-bold">{r.title}</h3>
+            <span class="ok">{r.company}</span>
           </div>
+          <p class="faint mt-[0.2em] text-[12px]">{r.ctx}</p>
+          <ul class="mt-[0.6em] flex flex-col gap-[0.35em]">
+            {r.points.map((p) => (
+              <li class="dim row-mark max-w-[76ch]">{p}</li>
+            ))}
+          </ul>
+          <p class="faint mt-[0.6em] text-[12px]">{r.stack.join('  ')}</p>
+        </li>
+      ))
+    }
+  </ol>
 
-          {(i === 0 || (i > 0 && i <= 2)) && (
-            <div>
-              <ul class="flex flex-col gap-1.5 mb-3">
-                {entry.highlights.map(h => (
-                  <li class="font-sans text-[13px] text-text-muted flex gap-2 leading-[1.5]">
-                    <span class="text-primary text-[10px] shrink-0 mt-[3px]">▸</span>
-                    {h}
-                  </li>
-                ))}
-              </ul>
-              <div class="flex flex-wrap gap-1.5">
-                {entry.stack.map(t => (
-                  <span class="font-mono text-[11px] text-outline bg-bg-container
-                               border border-[var(--border-dim)] px-2 py-0.5">
-                    {t}
-                  </span>
-                ))}
-              </div>
+  <div class="mt-[1.4em] border-t border-[var(--color-border)] pt-[1.2em]">
+    <p class="faint mb-[0.7em] text-[12px]">earlier, where the software half comes from</p>
+    <ol class="flex flex-col gap-[0.6em]">
+      {
+        earlier.map((e) => (
+          <li>
+            <div class="flex flex-wrap items-baseline gap-x-[1.5ch]">
+              <span class="faint w-[8ch] shrink-0 text-[12px]">{e.y}</span>
+              <span class="font-bold">{e.t}</span>
+              <span class="ok">{e.c}</span>
             </div>
-          )}
-        </div>
-      ))}
-    </div>
+            <p class="dim ml-0 max-w-[76ch] md:ml-[9.5ch]">{e.n}</p>
+          </li>
+        ))
+      }
+    </ol>
   </div>
-</section>
+</Pane>

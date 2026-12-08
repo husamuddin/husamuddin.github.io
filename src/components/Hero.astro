@@ -1,90 +1,138 @@
 ---
+import Pane from './Pane.astro';
+
+/*
+ * The delivery path, not the homelab. CLAUDE.md says the homelab is a
+ * credibility signal and not the pitch, and both research passes found that a
+ * homelab-led hero reads junior at this level. This diagram is the headline
+ * claim, drawn: the platform engineers ship on. Pattern level, so no company
+ * name and no "prod cluster" assertion.
+ *
+ * 40 columns is the hard budget for every diagram on this site. At 13px that
+ * is 312px, inside the ~316px a 390px phone actually gives you.
+ */
+const flow = ` pull request opened
+            │
+            ▼
+ ┌─────────────────────┐
+ │ github actions      │
+ │ test · build · push │
+ └──────────┬──────────┘
+            │ image to registry
+            ▼
+ ┌─────────────────────┐
+ │ argocd              │──▶ preview env
+ │ syncs from git      │    (one per PR)
+ └──────────┬──────────┘
+    ┌───────┘ on merge
+    ▼
+ ┌─────┐  ┌─────────┐  ┌──────┐
+ │ dev │─▶│ staging │─▶│ prod │
+ └─────┘  └─────────┘  └──────┘
+  promoted with kargo, not by hand`;
+
+const facts = [
+  { k: 'based', v: 'Dubai, UAE.' },
+  { k: 'focus', v: 'Kubernetes, GitOps, event-driven systems, AI automation' },
+  { k: 'certs', v: 'CKA · CKAD · CCDAK' },
+];
+
+const tagline = 'I build the platform your engineers ship on.';
 ---
 
-<section class="pt-16 pb-24 max-sm:pt-10 max-sm:pb-16">
-  <div class="container">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+<Pane idx={1} title="WHOAMI" id="whoami" tag="platform & infrastructure">
+  <div class="split">
+    <div class="min-w-0">
+      <p class="text-[12px] text-text-faint">Husamuddin Hamad</p>
 
-      <!-- Left: Text -->
-      <div>
-        <div class="flex items-center gap-2 text-primary text-[11px] font-semibold uppercase
-                    tracking-[0.12em] mb-6">
-          <span class="material-symbols-outlined text-[16px]">terminal</span>
-          <span class="font-mono">[SESSION_INITIATED]</span>
+      <h1 class="mt-[0.3em] text-[clamp(19px,4.4vw,30px)] font-bold leading-[1.2] tracking-[-0.01em]">
+        <span class="typed" data-type>{tagline}</span><span
+          class="cursor ml-[2px]"
+          aria-hidden="true"></span>
+      </h1>
+
+      <p class="dim mt-[1em] max-w-[62ch]">
+        Shipping software since 2014. On platforms and infrastructure since 2018.
+        I came to infrastructure from writing the services that run on it, so I
+        build platforms the way developers want to use them: self-service, in git,
+        and boring to operate.
+      </p>
+
+      <dl class="mt-[1.2em] flex flex-col gap-[0.35em]">
+        {
+          facts.map((f) => (
+            <div class="flex flex-wrap gap-x-[1ch]">
+              <dt class="faint w-[9ch] shrink-0 text-[12px]">{f.k}</dt>
+              <dd class="min-w-0 flex-1">{f.v}</dd>
+            </div>
+          ))
+        }
+        <div class="flex flex-wrap gap-x-[1ch]">
+          <dt class="faint w-[9ch] shrink-0 text-[12px]">email</dt>
+          <dd class="min-w-0 flex-1">
+            <a href="mailto:husamuddin.hamad@gmail.com" class="inv">husamuddin.hamad@gmail.com</a>
+          </dd>
         </div>
-
-        <h1 class="text-[clamp(32px,5vw,52px)] font-bold leading-[1.05] tracking-[-0.04em]
-                   uppercase mb-6">
-          <span class="text-primary">&gt;</span>
-          whoami: I BUILD THE SYSTEMS THAT LET YOUR TEAMS SHIP<span
-            class="cursor-blink text-primary font-[800] ml-1">|</span>
-        </h1>
-
-        <p class="text-text-muted max-w-[520px] text-[16px] leading-[1.65] mb-9">
-          Platform &amp; Infrastructure Engineer with 12+ years designing
-          cloud-native systems end-to-end. GitOps, service meshes, Kubernetes,
-          Kafka — and the AI automation workflows that cut toil.
-          I've been on both sides of the platform.
-        </p>
-
-        <div class="flex flex-wrap gap-4">
-          <a href="mailto:husamuddin.hamad@gmail.com"
-             class="inline-flex items-center justify-center px-8 py-[14px] text-[13px] font-bold
-                    uppercase tracking-[0.08em] transition-all duration-100
-                    bg-primary text-[#003824] border border-primary
-                    hover:bg-[#003824] hover:text-primary">
-            INITIALIZE_CONTACT
-          </a>
-          <a href="https://github.com/husamuddin" target="_blank" rel="noopener"
-             class="inline-flex items-center justify-center px-8 py-[14px] text-[13px] font-bold
-                    uppercase tracking-[0.08em] transition-all duration-100
-                    bg-transparent text-primary border border-outline
-                    hover:bg-[var(--primary-dim)] hover:border-primary">
-            VIEW_REPOS
-          </a>
-        </div>
-      </div>
-
-      <!-- Right: ASCII Diagram -->
-      <div class="bg-bg-low border border-[var(--border-dim)] p-6 font-mono text-[11px]
-                  text-[rgba(78,222,163,0.8)] overflow-hidden relative max-sm:text-[9px]">
-        <div class="absolute top-0 right-0 px-2 py-1 text-[9px] uppercase tracking-[0.08em]
-                    text-outline bg-bg-high">
-          Live_Deploy_Visualizer
-        </div>
-        <pre class="whitespace-pre leading-[1.4] overflow-x-auto text-[10.5px] max-sm:text-[9px]">
-[DEPLOYING] &gt;&gt; k8s_cluster_prod
-[FETCHING]  &gt;&gt; argocd/applicationset
-
-    +------------------+     +------------------+
-    |   Netbird VPN    |&lt;----| External Traffic |
-    +--------+---------+     +------------------+
-             |
-    +--------v---------+     +------------------+
-    |   Istio Ingress  |----&gt;|   Dex OIDC SSO   |
-    +--------+---------+     +------------------+
-             |
-    +--------v----------------------------------+
-    |           k8s CLUSTER                     |
-    |                                           |
-    |  +----------+    +------------------+     |
-    |  |  ArgoCD  |    |   Apps Workload  |     |
-    |  +----------+    +------------------+     |
-    |                                           |
-    |  +------------------+                     |    +------------+
-    |  | External Secrets |-- secrets sync -----|---&gt;| Bitwarden  |
-    |  +------------------+                     |    +------------+
-    +-------------------------------------------+
-             |
-    +--------v---------+
-    |   PostgreSQL     |
-    +------------------+
-
-[STATUS] &gt;&gt; GitOps: SYNCED
-[STATUS] &gt;&gt; Health_Check: PASSING
-        </pre>
-      </div>
-
+      </dl>
     </div>
+
+    <figure class="diagram">
+      <pre class="ascii" role="img" aria-label="Delivery path. When a pull request opens, GitHub Actions tests it, builds an image and pushes it to a registry. ArgoCD syncs the cluster from git and gives every pull request its own preview environment. On merge the change goes to dev, and Kargo promotes it through staging to production rather than anyone syncing by hand.">{flow}</pre>
+      <figcaption class="faint mt-[0.6em] text-[12px]">the shape of the work</figcaption>
+    </figure>
   </div>
-</section>
+</Pane>
+
+<script>
+  /*
+   * Types the headline one character at a time. Runs only when the page set
+   * .js before first paint, which it never does under reduced motion; there
+   * the headline is simply already there.
+   */
+  const line = document.querySelector<HTMLElement>('[data-type]');
+  const cursor = line?.parentElement?.querySelector<HTMLElement>('.cursor');
+
+  if (line && cursor && document.documentElement.classList.contains('js')) {
+    const text = line.textContent ?? '';
+    const h1 = line.parentElement!;
+
+    /* One accessible name for the heading, not forty-four letters. */
+    h1.setAttribute('aria-label', text);
+    line.setAttribute('aria-hidden', 'true');
+
+    line.textContent = '';
+    const cells = Array.from(text, (c) => {
+      const s = document.createElement('span');
+      s.textContent = c;
+      line.appendChild(s);
+      return s;
+    });
+
+    /* Take over from the CSS fallback, and park the cursor on cell one. */
+    line.style.animation = 'none';
+    cursor.classList.remove('ml-[2px]');
+    line.insertBefore(cursor, cells[0]);
+
+    let i = 0;
+    const key = () => {
+      if (i === cells.length) {
+        line.appendChild(cursor);
+        cursor.classList.remove('is-typing');
+        line.classList.add('done');
+        return;
+      }
+      cursor.classList.add('is-typing');
+      cells[i].classList.add('on');
+      const typed = text[i];
+      i++;
+      if (i < cells.length) line.insertBefore(cursor, cells[i]);
+      else line.appendChild(cursor);
+      /* Uneven, like hands: a beat after each word, a longer one at a stop. */
+      const delay = 30 + Math.random() * 45 + (typed === ' ' ? 45 : 0) + (/[.,]/.test(typed) ? 220 : 0);
+      setTimeout(key, delay);
+    };
+
+    /* A moment of blinking at an empty line first, as a prompt waits. */
+    setTimeout(key, 550);
+  }
+</script>

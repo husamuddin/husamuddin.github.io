@@ -1,100 +1,86 @@
 ---
 import '../styles/global.css';
 
-interface Props {
-  title?: string;
-  description?: string;
-}
+const title = 'Husamuddin Hamad, Platform and Infrastructure Engineer';
+const description =
+  'Platform and infrastructure engineer in Dubai. Kubernetes, Terraform, ArgoCD, Kafka and Go.';
+const site = 'https://husamuddin.github.io';
 
-const {
-  title = "Husamuddin Hamad — Cloud Platform Engineer",
-  description = "Cloud Platform Engineer with 12+ years building scalable infrastructure, GitOps pipelines, service meshes, and AI automation systems.",
-} = Astro.props;
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Husamuddin Hamad',
+  jobTitle: 'Platform and Infrastructure Engineer',
+  email: 'mailto:husamuddin.hamad@gmail.com',
+  url: site,
+  address: { '@type': 'PostalAddress', addressLocality: 'Dubai', addressCountry: 'AE' },
+  sameAs: ['https://github.com/husamuddin', 'https://linkedin.com/in/husamuddin'],
+  knowsAbout: [
+    'Kubernetes', 'Platform Engineering', 'Site Reliability Engineering', 'Terraform',
+    'ArgoCD', 'GitOps', 'Apache Kafka', 'Istio', 'Go', 'AWS', 'Observability',
+  ],
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'October 6 University' },
+  hasCredential: [
+    'Certified Kubernetes Administrator (CKA)',
+    'Certified Kubernetes Application Developer (CKAD)',
+    'Confluent Certified Developer for Apache Kafka (CCDAK)',
+    'AWS Certified Cloud Practitioner',
+  ],
+};
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={site + '/'} />
+    <meta name="theme-color" content="#1a1a1b" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+
+    <!-- Self-hosted so box-drawing and block glyphs are guaranteed present.
+         Google Fonts' default monospace subsets omit U+2500-259F, which would
+         fall back per-glyph to a font with a different advance width and
+         shred every diagram on the page. -->
+    <link
+      rel="preload"
+      href="/fonts/JetBrainsMono-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <meta property="og:type" content="profile" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet" />
+    <meta property="og:url" content={site + '/'} />
+    <meta property="og:image" content={site + '/og.png'} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={site + '/og.png'} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+
+    <!-- Must run before first paint, or the reveal targets flash full then
+         clip. Not added under reduced motion, so that path never hides. -->
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.documentElement.classList.add('js');
+    </script>
   </head>
   <body>
-    <!-- Scanline CRT overlay -->
-    <div class="scanline-overlay" style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;pointer-events:none;opacity:0.2;"></div>
-
-    <!-- Abstract background decoration -->
-    <div class="bg-decoration" aria-hidden="true">
-      <div class="deco-square deco-square-1"></div>
-      <div class="deco-square deco-square-2"></div>
-      <div class="deco-line deco-line-h"></div>
-      <div class="deco-line deco-line-v"></div>
-    </div>
-
+    <a
+      href="#whoami"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-[2ch] focus:top-[2ch] focus:z-50 focus:bg-primary focus:px-[1ch] focus:text-[#06130d]"
+      >Skip to content</a
+    >
     <slot />
   </body>
 </html>
-
-<style>
-  .bg-decoration {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: -1;
-    opacity: 0.05;
-    pointer-events: none;
-  }
-
-  .deco-square {
-    position: absolute;
-    border: 1px solid var(--primary);
-  }
-
-  .deco-square-1 {
-    top: 25%;
-    left: 25%;
-    width: 384px;
-    height: 384px;
-    transform: rotate(45deg);
-  }
-
-  .deco-square-2 {
-    bottom: 25%;
-    right: 25%;
-    width: 384px;
-    height: 384px;
-    border-color: var(--secondary);
-    transform: rotate(-12deg);
-  }
-
-  .deco-line {
-    position: absolute;
-    background: rgba(60, 74, 66, 0.2);
-  }
-
-  .deco-line-h {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 120%;
-    height: 1px;
-  }
-
-  .deco-line-v {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    height: 120%;
-    width: 1px;
-  }
-</style>

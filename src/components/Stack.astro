@@ -1,0 +1,39 @@
+---
+import Pane from './Pane.astro';
+
+/*
+ * Two tiers, not percentage bars. Nobody has ever been 80% good at Terraform,
+ * and a bar implies a measurement that was never taken. Green is what gets
+ * used most weeks, grey is real production exposure.
+ */
+const groups = [
+  { label: 'orchestration', core: ['Kubernetes', 'AWS EKS', 'Helm', 'Kustomize'], also: ['k3s', 'Docker', 'KEDA', 'Karpenter', 'GCP'] },
+  { label: 'infra as code', core: ['Terraform', 'Terragrunt'], also: ['Atlantis', 'Ansible', 'Proxmox'] },
+  { label: 'delivery', core: ['ArgoCD', 'GitHub Actions'], also: ['Kargo', 'Argo Workflows', 'Step Functions', 'Jenkins'] },
+  { label: 'net + security', core: ['Istio', 'Kyverno', 'RBAC', 'IAM'], also: ['OPA', 'External Secrets', 'cert-manager', 'Netbird'] },
+  { label: 'observability', core: ['Prometheus', 'Grafana', 'OpenTelemetry'], also: ['Loki', 'Alertmanager', 'Datadog', 'Coroot', 'ClickHouse'] },
+  { label: 'data + msg', core: ['Kafka', 'Kafka Connect', 'PostgreSQL'], also: ['Debezium', 'Strimzi', 'MongoDB', 'Redis', 'RabbitMQ'] },
+  { label: 'languages', core: ['Go', 'Python'], also: ['TypeScript', 'Node.js', 'PHP'] },
+  { label: 'ai automation', core: ['n8n', 'Ollama', 'MCP'], also: ['Claude API', 'ReAct agents'] },
+];
+---
+
+<Pane idx={5} title="STACK" id="stack" tag="green = most weeks">
+  <dl class="flex flex-col gap-[0.5em]">
+    {
+      groups.map((g) => (
+        <div class="flex flex-wrap gap-x-[1.5ch]">
+          <dt class="faint w-[15ch] shrink-0 text-[12px]">{g.label}</dt>
+          <dd class="flex min-w-0 flex-wrap gap-x-[1.5ch]">
+            {g.core.map((t) => (
+              <span class="ok font-bold">{t}</span>
+            ))}
+            {g.also.map((t) => (
+              <span class="faint">{t}</span>
+            ))}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</Pane>

@@ -1,0 +1,138 @@
+---
+/*
+ * The pixel field behind the terminal window.
+ *
+ * Two layers. The grid is pure CSS, so it costs nothing and renders without
+ * JS. The trail is one canvas on top of it: every grid cell the mouse enters
+ * fills with a solid pixel in a palette colour, holds for a moment, then
+ * shrinks to nothing from its centre. Same mechanic as the gridded section on
+ * github.com/home, retuned for a dark page and this site's tokens.
+ *
+ * Why a canvas and not DOM cells: a fast sweep lights dozens of cells a
+ * frame, and one fillRect each is cheaper than creating and transitioning
+ * that many elements. The animation loop only runs while a pixel is alive.
+ *
+ * Mouse only. A finger has no hover, and dragging a trail behind scroll
+ * gestures reads as lag. Reduced motion gets the static grid and no trail.
+ */
+---
+
+<div class="void" aria-hidden="true">
+  <div class="void-grid"></div>
+  <canvas class="void-trail" data-trail></canvas>
+</div>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-trail]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (canvas && !reduce.matches) trail(canvas);
+
+  function trail(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const root = getComputedStyle(document.documentElement);
+    const cell = parseFloat(root.getPropertyValue('--grid-cell')) || 10;
+    /* Green weighted twice: it is the site's accent, the others are seasoning. */
+    const palette = ['--color-primary', '--color-primary', '--color-diagram', '--color-blue', '--color-amber']
+      .map((v) => root.getPropertyValue(v).trim())
+      .filter(Boolean);
+
+    const HOLD = 200; // ms at full size
+    const SHRINK = 500; // ms to scale to zero
+    const ease = bezier(0.3, 0.41, 0.04, 1.01);
+
+    type Px = { x: number; y: number; c: string; t: number };
+    const live = new Map<number, Px>();
+    let raf = 0;
+    let last: [number, number] | null = null;
+
+    function size() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(canvas.clientWidth * dpr);
+      canvas.height = Math.round(canvas.clientHeight * dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function light(x: number, y: number, now: number) {
+      const c = palette[(Math.random() * palette.length) | 0];
+      live.set(y * 8192 + x, { x, y, c, t: now });
+    }
+
+    /* Bresenham between the last cell and this one, so a fast flick still
+       leaves an unbroken tail instead of scattered dots. */
+    function walk(x0: number, y0: number, x1: number, y1: number, now: number) {
+      const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+      const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+      let err = dx + dy;
+      for (;;) {
+        if (x0 === x1 && y0 === y1) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+        light(x0, y0, now);
+      }
+    }
+
+    function frame(now: number) {
+      ctx!.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      for (const [k, p] of live) {
+        const age = now - p.t;
+        if (age >= HOLD + SHRINK) { live.delete(k); continue; }
+        const s = age <= HOLD ? 1 : 1 - ease((age - HOLD) / SHRINK);
+        const w = cell * s;
+        const o = (cell - w) / 2;
+        ctx!.fillStyle = p.c;
+        ctx!.fillRect(p.x * cell + o, p.y * cell + o, w, w);
+      }
+      raf = live.size ? requestAnimationFrame(frame) : 0;
+    }
+
+    function onMove(e: PointerEvent) {
+      if (e.pointerType !== 'mouse') return;
+      const x = Math.floor(e.clientX / cell);
+      const y = Math.floor(e.clientY / cell);
+      if (last && last[0] === x && last[1] === y) return;
+      const now = performance.now();
+      /* A jump of more than ~a screen is a re-entry, not a stroke. */
+      if (last && Math.abs(x - last[0]) + Math.abs(y - last[1]) < 120) walk(last[0], last[1], x, y, now);
+      else light(x, y, now);
+      last = [x, y];
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+
+    function forget() { last = null; }
+
+    function stop() {
+      removeEventListener('pointermove', onMove);
+      live.clear();
+      cancelAnimationFrame(raf);
+      raf = 0;
+      ctx!.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    }
+
+    size();
+    addEventListener('resize', size);
+    addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('mouseleave', forget);
+    addEventListener('blur', forget);
+    reduce.addEventListener('change', (e) => { if (e.matches) stop(); });
+  }
+
+  /* CSS cubic-bezier(x1,y1,x2,y2) as a function of progress 0..1. */
+  function bezier(x1: number, y1: number, x2: number, y2: number) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const X = (t: number) => ((ax * t + bx) * t + cx) * t;
+    const Y = (t: number) => ((ay * t + by) * t + cy) * t;
+    return (x: number) => {
+      let lo = 0, hi = 1, t = x;
+      for (let i = 0; i < 20; i++) {
+        if (X(t) < x) lo = t; else hi = t;
+        t = (lo + hi) / 2;
+      }
+      return Y(t);
+    };
+  }
+</script>
